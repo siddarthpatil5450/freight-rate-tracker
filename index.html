@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freight Rate Volatility Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      color: #1a1a2e;
+      font-size: 24px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      color: #444;
+      margin-bottom: 6px;
+      margin-top: 16px;
+    }
+    select, input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      background: white;
+    }
+    button {
+      margin-top: 24px;
+      width: 100%;
+      padding: 12px;
+      background: #185FA5;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #0C447C; }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+    .result {
+      display: none;
+      background: white;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    .result.visible { display: block; }
+    .result-label {
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #999;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+    .loading {
+      color: #888;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Freight Rate Volatility Tracker</h1>
+  <p class="subtitle">AI-powered analysis for logistics professionals</p>
+
+  <div class="card">
+
+    <label>Origin</label>
+    <input id="origin" placeholder="e.g. Shanghai, China" />
+
+    <label>Destination</label>
+    <input id="destination" placeholder="e.g. Los Angeles, USA" />
+
+    <label>Shipping Mode</label>
+    <select id="mode">
+      <option>Ocean FCL</option>
+      <option>Ocean LCL</option>
+      <option>Air Freight</option>
+      <option>Rail</option>
+    </select>
+
+    <label>Commodity</label>
+    <input id="commodity" placeholder="e.g. Electronics, Auto Parts" />
+
+    <label>Current Rate (USD)</label>
+    <input id="rate" placeholder="e.g. 4200 per 40ft container" />
+
+    <button id="analyzeBtn" onclick="analyze()">Analyze Volatility</button>
+
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-label">AI Analysis</div>
+    <div id="result-text"></div>
+  </div>
+
+<script>
+async function analyze() {
+
+  const origin = document.getElementById('origin').value.trim();
+  const destination = document.getElementById('destination').value.trim();
+  const mode = document.getElementById('mode').value;
+  const commodity = document.getElementById('commodity').value.trim();
+  const rate = document.getElementById('rate').value.trim();
+
+  if (!origin || !destination) {
+    alert('Please enter origin and destination.');
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  const result = document.getElementById('result');
+  const resultText = document.getElementById('result-text');
+
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+  result.classList.add('visible');
+  resultText.innerHTML = '<span class="loading">Analyzing market conditions...</span>';
+
+  const prompt = `You are a senior freight market analyst. Analyze this lane:
+- Origin: ${origin}
+- Destination: ${destination}
+- Mode: ${mode}
+- Commodity: ${commodity || 'General cargo'}
+- Current rate: ${rate || 'Not provided'}
+
+Give a concise analysis covering:
+1. Current market conditions for this lane
+2. Volatility level (Low / Medium / High) and why
+3. Key risk factors right now
+4. Clear procurement recommendation`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'You are a senior freight market analyst with 15 years experience in global logistics and shipping markets.',
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content[0].text;
+    resultText.innerHTML = text.replace(/\n/g, '<br>');
+
+  } catch(error) {
+    resultText.innerHTML = 'Error getting analysis. Please try again.';
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Analyze Volatility';
+}
+</script>
+
+</body>
+</html>
